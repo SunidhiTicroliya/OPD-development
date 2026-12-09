@@ -1,0 +1,30 @@
+.submit-btn {
+  width: 100%;
+}
+
+.list-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.count-pill {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.search-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-block-end: 1.15rem;
+}
+
+.search-bar input {
+  flex: 1;
+}

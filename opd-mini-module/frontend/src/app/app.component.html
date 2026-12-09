@@ -1,0 +1,23 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">OPD</span>
+        <div>
+          <h1>Outpatient Department Desk</h1>
+          <p class="brand-sub">Patient Registration · Appointments · Doctor Consultation</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="OPD workflow screens">
+        <a routerLink="/patients" routerLinkActive="active">1. Patient Register / List</a>
+        <a routerLink="/appointments" routerLinkActive="active">2. Appointment Book / List</a>
+        <a routerLink="/consultation" routerLinkActive="active">3. Consultation Form</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+</div>

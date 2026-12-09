@@ -1,0 +1,183 @@
+<div class="page-grid">
+  <!-- Left: Add Patient Form -->
+  <section class="card" aria-labelledby="register-patient-heading">
+    <h2 id="register-patient-heading">Register Patient</h2>
+    <p class="card-subtitle">Add a new outpatient record to the clinic directory.</p>
+
+    @if (statusMessage) {
+      <div class="alert alert-success" role="status" aria-live="polite">{{ statusMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-error" role="alert">{{ errorMessage }}</div>
+    }
+
+    <form
+      #patientForm="ngForm"
+      (ngSubmit)="onRegisterSubmit(patientForm)"
+      [class.submitted]="formSubmitted"
+      aria-labelledby="register-patient-heading"
+    >
+      <div class="form-group">
+        <label for="patient-name">Full Name <span aria-hidden="true">*</span></label>
+        <input
+          id="patient-name"
+          name="name"
+          type="text"
+          autocomplete="name"
+          required
+          maxlength="120"
+          placeholder="e.g. Aarav Sharma"
+          [(ngModel)]="newPatient.name"
+          #nameCtrl="ngModel"
+          [attr.aria-invalid]="(nameCtrl.invalid && (nameCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+        @if (nameCtrl.invalid && (nameCtrl.touched || formSubmitted)) {
+          <span class="field-error">Please enter the patient's full name.</span>
+        }
+      </div>
+
+      <fieldset class="form-group">
+        <legend>Gender <span aria-hidden="true">*</span></legend>
+        <div class="radio-row">
+          <label class="radio-option">
+            <input type="radio" name="gender" value="Male" required [(ngModel)]="newPatient.gender">
+            <span>Male</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="gender" value="Female" required [(ngModel)]="newPatient.gender">
+            <span>Female</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="gender" value="Other" required [(ngModel)]="newPatient.gender">
+            <span>Other</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="form-group">
+        <label for="patient-age">Age (Years) <span aria-hidden="true">*</span></label>
+        <input
+          id="patient-age"
+          name="age"
+          type="number"
+          min="0"
+          max="150"
+          required
+          [(ngModel)]="newPatient.age"
+          #ageCtrl="ngModel"
+          [attr.aria-invalid]="(ageCtrl.invalid && (ageCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+        @if (ageCtrl.invalid && (ageCtrl.touched || formSubmitted)) {
+          <span class="field-error">Enter a valid age between 0 and 150.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="patient-phone">Phone Number <span aria-hidden="true">*</span></label>
+        <span id="phone-hint" class="hint">7 to 15 digits (e.g. 9876543210)</span>
+        <input
+          id="patient-phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          inputmode="tel"
+          required
+          pattern="^[0-9+\-\s]{7,15}$"
+          placeholder="9876543210"
+          aria-describedby="phone-hint"
+          [(ngModel)]="newPatient.phone"
+          #phoneCtrl="ngModel"
+          [attr.aria-invalid]="(phoneCtrl.invalid && (phoneCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+        @if (phoneCtrl.invalid && (phoneCtrl.touched || formSubmitted)) {
+          <span class="field-error">Enter a valid phone number (7–15 digits).</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary submit-btn" [disabled]="submitting">
+        {{ submitting ? 'Registering...' : 'Register Patient' }}
+      </button>
+    </form>
+  </section>
+
+  <!-- Right: Search & List Patients -->
+  <section class="card" aria-labelledby="patient-list-heading">
+    <div class="list-header">
+      <div>
+        <h2 id="patient-list-heading">Patient Directory</h2>
+        <p class="card-subtitle">Search by patient name or phone number.</p>
+      </div>
+      <span class="count-pill">{{ patients.length }} patient{{ patients.length === 1 ? '' : 's' }}</span>
+    </div>
+
+    <search>
+      <form class="search-bar" (ngSubmit)="onSearchSubmit()">
+        <label for="patient-search" class="visually-hidden">Search by name or phone</label>
+        <input
+          id="patient-search"
+          name="search"
+          type="search"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="Search by name or phone..."
+          [(ngModel)]="searchQuery"
+        >
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (searchQuery) {
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">Clear</button>
+        }
+      </form>
+    </search>
+
+    @if (loading) {
+      <p class="card-subtitle">Loading patients...</p>
+    } @else if (patients.length === 0) {
+      <div class="empty-state">
+        No patients found{{ searchQuery ? ' matching "' + searchQuery + '"' : '' }}. Register a patient on the left to get started.
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Gender / Age</th>
+              <th>Phone</th>
+              <th>Quick Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (patient of patients; track patient.id) {
+              <tr>
+                <td>#{{ patient.id }}</td>
+                <td><strong>{{ patient.name }}</strong></td>
+                <td>{{ patient.gender }}, {{ patient.age }} yrs</td>
+                <td>{{ patient.phone }}</td>
+                <td>
+                  <div class="actions-cell">
+                    <a
+                      class="btn btn-secondary btn-sm"
+                      [routerLink]="['/appointments']"
+                      [queryParams]="{ patientId: patient.id }"
+                    >
+                      Book Appt
+                    </a>
+                    <a
+                      class="btn btn-secondary btn-sm"
+                      [routerLink]="['/consultation']"
+                      [queryParams]="{ patientId: patient.id }"
+                    >
+                      Consultations
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

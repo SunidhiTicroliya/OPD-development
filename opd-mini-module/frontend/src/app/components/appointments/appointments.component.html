@@ -1,0 +1,190 @@
+<div class="page-grid">
+  <!-- Left: Book Appointment Form -->
+  <section class="card" aria-labelledby="book-appointment-heading">
+    <h2 id="book-appointment-heading">Book Appointment</h2>
+    <p class="card-subtitle">Schedule an OPD visit for a registered patient.</p>
+
+    @if (statusMessage) {
+      <div class="alert alert-success" role="status" aria-live="polite">{{ statusMessage }}</div>
+    }
+    @if (errorMessage) {
+      <div class="alert alert-error" role="alert">{{ errorMessage }}</div>
+    }
+
+    <form
+      #apptForm="ngForm"
+      (ngSubmit)="onBookSubmit(apptForm)"
+      [class.submitted]="formSubmitted"
+      aria-labelledby="book-appointment-heading"
+    >
+      <div class="form-group">
+        <label for="appt-patient">Patient <span aria-hidden="true">*</span></label>
+        <select
+          id="appt-patient"
+          name="patientId"
+          required
+          [(ngModel)]="selectedPatientId"
+          #patientCtrl="ngModel"
+          [attr.aria-invalid]="(patientCtrl.invalid && (patientCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+          <option [ngValue]="null">-- Select a registered patient --</option>
+          @for (p of patients; track p.id) {
+            <option [ngValue]="p.id">{{ p.name }} ({{ p.phone }} · {{ p.gender }}, {{ p.age }}y)</option>
+          }
+        </select>
+        @if (patientCtrl.invalid && (patientCtrl.touched || formSubmitted)) {
+          <span class="field-error">Please select a patient.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="appt-datetime">Date &amp; Time <span aria-hidden="true">*</span></label>
+        <input
+          id="appt-datetime"
+          name="appointmentTime"
+          type="datetime-local"
+          required
+          [(ngModel)]="appointmentTime"
+          #timeCtrl="ngModel"
+          [attr.aria-invalid]="(timeCtrl.invalid && (timeCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+        @if (timeCtrl.invalid && (timeCtrl.touched || formSubmitted)) {
+          <span class="field-error">Please choose an appointment date and time.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="appt-doctor">Doctor <span aria-hidden="true">*</span></label>
+        <span id="doctor-hint" class="hint">Pick a suggested doctor or type any name</span>
+        <input
+          id="appt-doctor"
+          name="doctorName"
+          type="text"
+          list="doctor-suggestions"
+          required
+          maxlength="120"
+          placeholder="e.g. Dr. Meera Nair"
+          aria-describedby="doctor-hint"
+          [(ngModel)]="doctorName"
+          #doctorCtrl="ngModel"
+          [attr.aria-invalid]="(doctorCtrl.invalid && (doctorCtrl.touched || formSubmitted)) ? 'true' : 'false'"
+        >
+        <datalist id="doctor-suggestions">
+          @for (doc of suggestedDoctors; track doc) {
+            <option [value]="doc"></option>
+          }
+        </datalist>
+        @if (doctorCtrl.invalid && (doctorCtrl.touched || formSubmitted)) {
+          <span class="field-error">Please enter the doctor's name.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary submit-btn" [disabled]="submitting || patients.length === 0">
+        {{ submitting ? 'Booking...' : 'Book Appointment' }}
+      </button>
+
+      @if (patients.length === 0) {
+        <p class="hint" style="margin-top: 0.75rem;">
+          No patients registered yet. <a routerLink="/patients">Register a patient first</a>.
+        </p>
+      }
+    </form>
+  </section>
+
+  <!-- Right: Appointments List (Today default) -->
+  <section class="card" aria-labelledby="appointments-list-heading">
+    <div class="list-header">
+      <div>
+        <h2 id="appointments-list-heading">
+          {{ viewMode === 'today' ? "Today's Appointments" : 'All Appointments' }}
+        </h2>
+        <p class="card-subtitle">
+          {{ viewMode === 'today' ? 'Scheduled and completed visits for today.' : 'Complete appointment schedule.' }}
+        </p>
+      </div>
+
+      <div class="toggle-group" role="group" aria-label="Appointment list filter">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="viewMode === 'today'"
+          [class.btn-secondary]="viewMode !== 'today'"
+          (click)="switchView('today')"
+        >
+          Today
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="viewMode === 'all'"
+          [class.btn-secondary]="viewMode !== 'all'"
+          (click)="switchView('all')"
+        >
+          All
+        </button>
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="card-subtitle">Loading appointments...</p>
+    } @else if (appointments.length === 0) {
+      <div class="empty-state">
+        No appointments {{ viewMode === 'today' ? 'scheduled for today' : 'found' }}.
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Patient</th>
+              <th>Doctor</th>
+              <th>Status</th>
+              <th>Consultation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (appt of appointments; track appt.id) {
+              <tr>
+                <td>{{ appt.appointmentTime | date: 'dd MMM, hh:mm a' }}</td>
+                <td>
+                  <strong>{{ appt.patientName }}</strong>
+                  <div class="hint">{{ appt.patientPhone }}</div>
+                </td>
+                <td>{{ appt.doctorName }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge-scheduled]="appt.status === 'SCHEDULED'"
+                    [class.badge-completed]="appt.status === 'COMPLETED'"
+                  >
+                    {{ appt.status }}
+                  </span>
+                </td>
+                <td>
+                  @if (appt.status === 'SCHEDULED') {
+                    <a
+                      class="btn btn-primary btn-sm"
+                      [routerLink]="['/consultation']"
+                      [queryParams]="{ appointmentId: appt.id, patientId: appt.patientId }"
+                    >
+                      Consult
+                    </a>
+                  } @else {
+                    <a
+                      class="btn btn-secondary btn-sm"
+                      [routerLink]="['/consultation']"
+                      [queryParams]="{ appointmentId: appt.id, patientId: appt.patientId }"
+                    >
+                      View Summary
+                    </a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
